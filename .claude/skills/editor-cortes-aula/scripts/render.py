@@ -33,6 +33,8 @@ VIDEO_PRESETS = {
     "nenhum": None,
     "leve":   dict(contrast=1.03, saturation=1.04, brightness=0.0, dn="1:1:4:4", sharp=0.3),
     "padrao": dict(contrast=1.06, saturation=1.07, brightness=0.01, dn="1.5:1.5:6:6", sharp=0.45),
+    # "nitido": fonte recortada/ampliada (ex.: vertical tirado de 2.7K) — denoise mínimo e nitidez um pouco maior
+    "nitido": dict(contrast=1.03, saturation=1.04, brightness=0.0, dn="0.8:0.8:3:3", sharp=0.65),
 }
 TARGET_I, TARGET_TP, TARGET_LRA = -14.0, -1.5, 9.0
 
@@ -313,7 +315,10 @@ def build_graph(edl, info, src, subs, fps, W, H, with_video, loudnorm, tmpdir=No
             labels.append(f"[sfx{j}]")
         fc.append(f"[{last_a}]{''.join(labels)}amix=inputs={len(labels) + 1}:duration=first:normalize=0[withsfx]")
         last_a = "withsfx"
-    fc.append(f"[{last_a}]alimiter=limit=0.89:level=0:attack=5:release=50,"
+    # velocidade da fala (edl["speed"], ex.: 1.3): atempo mantém o tom da voz
+    spd = float(edl.get("speed", 1.0))
+    tempo = f"atempo={spd:.4f}," if abs(spd - 1.0) > 1e-3 and loudnorm and "measured_I" in loudnorm else ""
+    fc.append(f"[{last_a}]alimiter=limit=0.89:level=0:attack=5:release=50,{tempo}"
               f"aformat=sample_rates=48000:channel_layouts=stereo[aout]")
 
     if with_video:
@@ -327,6 +332,8 @@ def build_graph(edl, info, src, subs, fps, W, H, with_video, loudnorm, tmpdir=No
             post = []
         if subs:
             post.append(f"ass={subs}:fontsdir={os.path.abspath(FONTS_DIR)}")
+        if abs(spd - 1.0) > 1e-3:  # legendas já queimadas antes: acompanham a aceleração
+            post.append(f"setpts=PTS/{spd:.4f}")
         post.append("format=yuv420p")
         fc.append(f"[{last_v}]{','.join(post)}[vout]")
     return inputs, ";".join(fc), total
@@ -341,7 +348,7 @@ def make_proxy(edl, src, info, tmpdir, fps, W):
     v = info["video"]
     # intermediário com folga de resolução (1,5×) para permitir aproximação/centralização sem perda
     zk = max(1.0, min(float(edl.get("base_zoom", 1.0)), float(edl.get("max_zoom", 1.5))) / 1.5)
-    base = min(v["width"], int(W * 1.5 * zk)) if v["width"] <= v["height"] else int(W * v["width"] / v["height"])
+    base = min(v["width"], int(W * 1.5 * zk)) if v["width"] <= v["height"] else v["width"]
     pw = int(base) // 2 * 2
     ph = int(pw * v["height"] / v["width"]) // 2 * 2
     files, new_parts, off = [], [], 0.0
@@ -350,7 +357,7 @@ def make_proxy(edl, src, info, tmpdir, fps, W):
         run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{s0:.3f}", "-t", f"{e0 - s0:.3f}",
              "-i", src, "-map", "0:v:0", "-map", f"0:a:{(info.get('audio') or {}).get('index', 0)}",
              "-vf", f"fps={fps},{hdr_to_sdr(info)}scale={pw}:{ph}:flags=lanczos,format=yuv420p",
-             "-c:v", "libx264", "-preset", "veryfast", "-crf", "10", "-c:a", "pcm_s16le", "-ar", "48000", out])
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", "13", "-c:a", "pcm_s16le", "-ar", "48000", out])
         files.append(out)
         new_parts.append({"start": off, "end": off + (e0 - s0), "zoom": zoom, "crop_x": pcx, "crop_y": pcy, "track": ptr})
         off += e0 - s0
@@ -460,12 +467,13 @@ def main():
            "-r", fps, "-g", str(gop), "-colorspace", "bt709", "-color_primaries", "bt709",
            "-color_trc", "bt709", "-color_range", "tv",
            "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-ac", "2",
-           "-movflags", "+faststart", "-t", f"{total:.3f}", a.out]
+           "-movflags", "+faststart", "-t", f"{total / float(edl.get('speed', 1.0)):.3f}", a.out]
     with open(os.path.join(tmpdir, "ffmpeg_cmd.txt"), "w") as f:
         f.write(" ".join(cmd))
     run(cmd)
     if not os.environ.get("KEEP_TMP"):
         shutil.rmtree(tmpdir, ignore_errors=True)
+    total = total / float(edl.get("speed", 1.0))
     print(f"\nExportado: {a.out}  |  {W}x{H} @ {fps} fps  |  {total:.2f}s  |  "
           f"loudness de entrada {m['input_i']} LUFS → alvo {TARGET_I} LUFS"
           + ("  |  PRÉVIA (não é a versão final)" if a.preview else ""))

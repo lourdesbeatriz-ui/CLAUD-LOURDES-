@@ -234,7 +234,8 @@ def cpl_text(tw):
         raw = w["word"]
         core = re.sub(r"[.,;:!?…\"“”]+$", "", raw)
         core = re.sub(r"^[\"“”(]+", "", core)
-        if prev_end and core[:1].isupper() and not core.isupper() and len(core) > 1:
+        if prev_end and core[:1].isupper() and not core.isupper() and len(core) > 1 \
+                and core not in ("Deus", "Andressa", "Bacellar", "Brasil", "Canadá", "Japão", "Anderson", "Nunes"):
             core = core[0].lower() + core[1:]
         elif prev_end and core in ("A", "O", "E", "É"):
             core = core.lower()

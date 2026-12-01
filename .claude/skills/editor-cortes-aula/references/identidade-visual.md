@@ -30,6 +30,9 @@ e "sem cortes bruscos":
 - `audio_preset: "original"`, `target_lufs: -17`, `limit_db: -1.8` — nenhum filtro na voz, só volume.
 - Legenda CPL padrão + 3 destaques dourados nas frases mais fortes; efeitos: soft hit na abertura (−27 dB)
   e um whoosh bem baixo (−29 dB) só na entrada de cada destaque.
+- Cor aprovada (escritório com luz amarela + blazer branco, iPhone HLG): "opção 2 — mais escura/elegante"
+  `video_adjust: {"contrast":1.08,"saturation":0.82,"gamma":0.90,"curves":"0/0 0.5/0.44 0.8/0.70 1/0.88","temperature":-0.53}`
+  com `video_preset: "leve"`. A cor anterior (sat 1.03, gamma 0.97) ficou "estourada" para ela.
 - Whisper estica palavras sobre os silêncios: refinar os tempos das palavras pelos silêncios do áudio antes
   da legenda, e conferir trechos duvidosos re-transcrevendo só aquele pedaço (ex.: "carro-chefe").
 

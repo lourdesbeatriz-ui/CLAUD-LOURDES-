@@ -21,6 +21,18 @@ Aplicar a TODOS os cortes de lives e CPLs, salvo pedido diferente.
 - **Imagens/elementos (opcional, nem sempre):** quando houver, entram na parte de cima com degradê suave
   para o vídeo (não duas telas duras). Usar só quando agregarem.
 
+## Vídeo inteiro "só tirar as pausas" (pedido de 01/12)
+Quando a usuária pedir para editar o vídeo todo (sem selecionar trecho), "tirar as pausas", "não alterar a voz"
+e "sem cortes bruscos":
+- Cortar pelas pausas reais do áudio (silencedetect −40 dB): só pausas ≥ 0,6 s, deixando 0,17 s de cada lado
+  (pausa final ≈ 0,34 s, respiração natural). Conteúdo e frases ficam todos.
+- `transition: {"type":"fade","dur":0.2}` (fusão suave em vez de jump cut), enquadramento fixo (sem punch-in).
+- `audio_preset: "original"`, `target_lufs: -17`, `limit_db: -1.8` — nenhum filtro na voz, só volume.
+- Legenda CPL padrão + 3 destaques dourados nas frases mais fortes; efeitos: soft hit na abertura (−27 dB)
+  e um whoosh bem baixo (−29 dB) só na entrada de cada destaque.
+- Whisper estica palavras sobre os silêncios: refinar os tempos das palavras pelos silêncios do áudio antes
+  da legenda, e conferir trechos duvidosos re-transcrevendo só aquele pedaço (ex.: "carro-chefe").
+
 ## Regras aprendidas com o feedback (OBRIGATÓRIAS)
 1. **Na parte de baixo NUNCA use a professora** — nada de recortes do corpo, mãos, roupa ou rosto dela.
    O painel tem só cartões de texto centralizados e takes de objetos/ambiente centralizados

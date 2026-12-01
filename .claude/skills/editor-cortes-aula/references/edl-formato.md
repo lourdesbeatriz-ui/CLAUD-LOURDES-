@@ -61,6 +61,8 @@ O EDL é um JSON que descreve **um corte**. Você o escreve depois de ler a tran
 | `style` | não | Identidade visual. Reutilize o mesmo bloco em todos os cortes da série. `mode`: `ativo` (palavra falada destacada) ou `estatico` (só palavras-chave). |
 | `audio_preset` | não | `leve`, `padrao`, `forte` (intensidade de denoise/EQ/compressão). |
 | `video_preset` | não | `nenhum`, `leve`, `padrao` (correção de cor/denoise/nitidez). Ajustes finos: `video_adjust: {"brightness":0.02,"contrast":1.05,"saturation":1.06,"gamma":1.0,"temperature":0}` (`temperature` em -1…1: negativo esfria, positivo aquece). |
+| `audio_preset: "original"` | não | Voz intacta: sem limpeza, EQ ou compressão — só ganho fixo até `target_lufs` (padrão −17) e limitador de picos raros (`limit_db`, padrão −1.0; use −1.8 para true peak ≤ −1 dBTP). Use quando a usuária pedir "não altere a voz". |
+| `transition` | não | `{"type": "fade", "dur": 0.2}` — fusão suave (xfade + acrossfade) em cada junção em vez de corte seco. Os trechos são estendidos `dur/2` para dentro do silêncio removido, então duração, legendas, destaques e `sfx` não mudam. Exige pausas removidas ≥ `dur` (cortes por silêncio com `pad` ≥ 0,15). |
 | `music` | não | `{"path": "trilha.mp3", "db": -24}` — só com trilha licenciada. Ducking automático. |
 | `tighten` | não | Parâmetros do `tighten.py`. |
 | `fps` | não | Força fps de saída; padrão = fps da fonte (máx. 60). |

@@ -131,6 +131,8 @@ def video_post(edl):
 
 
 def audio_chain(edl):
+    if edl.get("audio_preset") == "original":
+        return "anull"  # voz intacta: sem filtro, sem limpeza, sem EQ/compressão (só ganho no final)
     p = AUDIO_PRESETS.get(edl.get("audio_preset", "padrao"), AUDIO_PRESETS["padrao"])
     rnn = ""
     if p.get("rnn"):
@@ -272,12 +274,29 @@ def build_graph(edl, info, src, subs, fps, W, H, with_video, loudnorm, tmpdir=No
             fc.append(f"[{k}:v]setpts=PTS-STARTPTS,fps={fps},{hdr_to_sdr(info)}{geometry(edl, info, zoom, W, VH, pcx, pcy, ptr)},"
                       f"fps={fps},setsar=1,format=yuv420p,trim=duration={d:.3f}[v{k}]")
     n = len(parts)
-    if with_video:
+    T = float((edl.get("transition") or {}).get("dur", 0))
+    if T > 0 and n > 1:
+        # fusão suave entre trechos (sem corte seco): os trechos já foram estendidos T/2 para cada
+        # lado em extend_for_transition(), então a duração total e o tempo das legendas não mudam
+        kind = (edl.get("transition") or {}).get("type", "fade")
+        acc, va, aa = 0.0, "v0", "a0"
+        for k in range(1, n):
+            acc += parts[k - 1][1] - parts[k - 1][0]
+            off = acc - k * T
+            if with_video:
+                fc.append(f"[{va}][v{k}]xfade=transition={kind}:duration={T:.3f}:offset={off:.3f}[xv{k}]")
+                va = f"xv{k}"
+            fc.append(f"[{aa}][a{k}]acrossfade=d={T:.3f}:c1=tri:c2=tri[xa{k}]")
+            aa = f"xa{k}"
+        if with_video:
+            fc.append(f"[{va}]null[vc]")
+        fc.append(f"[{aa}]anull[ac]")
+    elif with_video:
         fc.append("".join(f"[v{k}][a{k}]" for k in range(n)) + f"concat=n={n}:v=1:a=1[vc][ac]")
     else:
         fc.append("".join(f"[a{k}]" for k in range(n)) + f"concat=n={n}:v=0:a=1[ac]")
     fc.append(f"[ac]{audio_chain(edl)},{loudnorm}[voice]")
-    total = sum(p[1] - p[0] for p in parts)
+    total = sum(p[1] - p[0] for p in parts) - (T * (n - 1) if T > 0 and n > 1 else 0)
 
     music = edl.get("music")
     if music and with_video:
@@ -313,7 +332,8 @@ def build_graph(edl, info, src, subs, fps, W, H, with_video, loudnorm, tmpdir=No
             labels.append(f"[sfx{j}]")
         fc.append(f"[{last_a}]{''.join(labels)}amix=inputs={len(labels) + 1}:duration=first:normalize=0[withsfx]")
         last_a = "withsfx"
-    fc.append(f"[{last_a}]alimiter=limit=0.89:level=0:attack=5:release=50,"
+    lim = 10 ** (float(edl.get("limit_db", -1.0)) / 20)  # teto do limitador final (dBFS)
+    fc.append(f"[{last_a}]alimiter=limit={lim:.3f}:level=0:attack=5:release=50,"
               f"aformat=sample_rates=48000:channel_layouts=stereo[aout]")
 
     if with_video:
@@ -330,6 +350,21 @@ def build_graph(edl, info, src, subs, fps, W, H, with_video, loudnorm, tmpdir=No
         post.append("format=yuv420p")
         fc.append(f"[{last_v}]{','.join(post)}[vout]")
     return inputs, ";".join(fc), total
+
+
+def extend_for_transition(edl):
+    """Com edl["transition"] = {"dur": 0.2}: estende cada trecho T/2 para dentro do silêncio removido,
+    para que a fusão fique centrada na junção e a linha do tempo (legendas, destaques, sfx) não mude."""
+    T = float((edl.get("transition") or {}).get("dur", 0))
+    if T <= 0:
+        return edl
+    flat = [p for seg in edl["segments"] for p in (seg.get("parts") or [seg])]
+    for k, p in enumerate(flat):
+        if k > 0:
+            p["start"] = round(p["start"] - T / 2, 4)
+        if k < len(flat) - 1:
+            p["end"] = round(p["end"] + T / 2, 4)
+    return edl
 
 
 def make_proxy(edl, src, info, tmpdir, fps, W):
@@ -425,6 +460,7 @@ def main():
     fps = output_fps(info, edl.get("fps"))
 
 
+    edl = extend_for_transition(edl)
     tmpdir = tempfile.mkdtemp(prefix="corte_", dir=os.environ.get("CORTE_TMP"))
     v = info["video"]
     if a.proxy or (not a.no_proxy and (v["width"] * v["height"] > 2_500_000 or v.get("hdr"))):
@@ -438,6 +474,10 @@ def main():
     ln = (f"loudnorm=I={TARGET_I}:TP={TARGET_TP}:LRA={TARGET_LRA}:measured_I={m['input_i']}:"
           f"measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:"
           f"offset={m['target_offset']}:linear=true,aresample=48000")
+    if edl.get("audio_preset") == "original":
+        # voz intacta: só ganho fixo até o alvo (padrão -17 LUFS); picos raros seguram no limitador final
+        gain = float(edl.get("target_lufs", -17)) - float(m["input_i"])
+        ln = f"volume={gain:.2f}dB,aresample=48000"
     subs = None
     if a.subs:
         if not os.path.exists(a.subs):
@@ -467,7 +507,8 @@ def main():
     if not os.environ.get("KEEP_TMP"):
         shutil.rmtree(tmpdir, ignore_errors=True)
     print(f"\nExportado: {a.out}  |  {W}x{H} @ {fps} fps  |  {total:.2f}s  |  "
-          f"loudness de entrada {m['input_i']} LUFS → alvo {TARGET_I} LUFS"
+          f"loudness de entrada {m['input_i']} LUFS → alvo "
+          f"{edl.get('target_lufs', -17) if edl.get('audio_preset') == 'original' else TARGET_I} LUFS"
           + ("  |  PRÉVIA (não é a versão final)" if a.preview else ""))
 
 

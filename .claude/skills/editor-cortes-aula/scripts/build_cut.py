@@ -35,7 +35,7 @@ sys.path.insert(0, HERE)
 from align import realign  # noqa: E402
 
 BASE = {"layout": "crop", "video_preset": "nenhum", "audio_preset": "limpo", "rnn_mix": 0.8,
-        "lowpass_hz": 13000, "sfx_auto": False,
+        "lowpass_hz": 13000, "sfx_auto": False, "sharpen": 0.6,
         "style": {"preset": "cpl", "caption_y": 1520, "emph_y": 1450, "emph_size": 80, "emph2_size": 128,
                   "halo_alpha": 0x30, "halo": 5},
         "tighten": {"max_pause": 0.5, "pad": 0.2, "remove_fillers": True}}

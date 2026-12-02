@@ -127,6 +127,10 @@ def video_post(edl):
         f.append(f"colortemperature=temperature={int(6500 + 1500 * max(-1, min(1, -temp)))}")
     if vp:
         f.append(f"unsharp=5:5:{vp['sharp']}:5:5:0")
+    if edl.get("sharpen"):  # nitidez sem mexer na cor (fonte de resolução menor recortada na vertical)
+        if not vp:
+            f.append("hqdn3d=1:1:3:3")
+        f.append(f"unsharp=5:5:{float(edl['sharpen'])}:5:5:0")
     return f
 
 
@@ -341,7 +345,10 @@ def make_proxy(edl, src, info, tmpdir, fps, W):
     v = info["video"]
     # intermediário com folga de resolução (1,5×) para permitir aproximação/centralização sem perda
     zk = max(1.0, min(float(edl.get("base_zoom", 1.0)), float(edl.get("max_zoom", 1.5))) / 1.5)
-    base = min(v["width"], int(W * 1.5 * zk)) if v["width"] <= v["height"] else int(W * v["width"] / v["height"])
+    if v["width"] <= v["height"]:
+        base = min(v["width"], int(W * 1.5 * zk))
+    else:  # fonte horizontal: o recorte vertical usa só a altura — mantém a resolução nativa (até 2160)
+        base = int(v["width"] * min(1.0, 2160 / v["height"]))
     pw = int(base) // 2 * 2
     ph = int(pw * v["height"] / v["width"]) // 2 * 2
     files, new_parts, off = [], [], 0.0
@@ -428,7 +435,7 @@ def main():
     tmpdir = tempfile.mkdtemp(prefix="corte_", dir=os.environ.get("CORTE_TMP"))
     v = info["video"]
     if a.proxy or (not a.no_proxy and (v["width"] * v["height"] > 2_500_000 or v.get("hdr"))):
-        print("Gerando intermediários 1080p (fonte 4K/HDR)...")
+        print("Gerando intermediários (fonte 4K/HDR/HEVC)...")
         edl, src = make_proxy(edl, src, info, tmpdir, fps, W)
         info = probe(src)
     m = measure_loudness(edl, info, src, fps, W, H)

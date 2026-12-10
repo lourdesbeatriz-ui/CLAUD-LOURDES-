@@ -102,9 +102,9 @@ Ornamento fino caramelo → `kicker` espaçado (ex.: "INSIGHT 01") → título s
 ## Estilo "vídeo modelo" (Reels Dr. Plínio — pasta "IA- Dr PLÍNIO", 10/12)
 Referência: Reels com falante em close, legenda palavra a palavra e telas gráficas escuras.
 Script: `estilo-modelo/reel.py` (ver `exemplo_banco.json` / `exemplo_selic.json`).
-- Falante em close (rosto ≈ 1/3 da largura, olhos no terço superior), punch-in alternado entre trechos
-  e push-in lento; momentos de impacto em zoom mais fechado; um momento em P&B ("o ponto que muitos ignoram").
-- Legenda no peito (y≈1250): Plus Jakarta Sans ExtraBold maiúscula branca, kicker pequeno espaçado,
+- **Enquadramento ORIGINAL da gravação (sem zoom, sem close, sem push-in)** — pedido explícito da usuária
+  (o close do vídeo de referência ficou "muito próximo"). Um momento em P&B é permitido, sem zoom.
+- Legenda no peito (y≈1250–1290): Plus Jakarta Sans ExtraBold maiúscula branca, kicker pequeno espaçado,
   palavra-chave em Instrument Serif Italic azul `#7AA2F0`; palavras entram uma a uma subindo; sombra forte e difusa.
 - Telas gráficas (azul-marinho com trama de pontos): notificações no celular, contrato com marca-texto e lupa,
   listas com check/alerta/numeração, gráficos de linha, botão de CTA com toque. Sem fotos de banco de imagem

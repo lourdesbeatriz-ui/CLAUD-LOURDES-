@@ -2,12 +2,13 @@
 """Editor "estilo modelo" (Reels Dr. Plínio): falante em close + legenda palavra a palavra
 (sans bold maiúscula / kicker espaçado / serifa itálica azul) + telas gráficas animadas.
 
-Uso: python3 reel.py spec.json [--preview T1,T2,...]
-  - "src"/"tr"/"out" no spec são relativos à pasta de trabalho (diretório atual).
-  - "cards": legenda escrita com as palavras exatas da fala (o script confere com a transcrição).
-    Prefixos de linha: S: sans bold maiúscula · K: kicker pequeno espaçado · E: serifa itálica azul · B: grande azul.
-  - "gfx": telas gráficas (notif, doc, list, chart, gauge, minis, cta) ancoradas em índices de palavra.
-  - Requer: ffmpeg, faster-whisper (transcrição), Pillow, numpy. Ver exemplo_*.json.
+Uso (na pasta do projeto): python3 reel.py spec.json [--preview T1,T2,...]
+  - Enquadramento: a usuária quer o ORIGINAL da gravação (frame.zooms = [1.0], push = 0). Nada de close.
+  - "cards": legenda com as palavras exatas da fala (o script confere com a transcrição).
+    Prefixos: S: sans bold maiúscula · K: kicker pequeno espaçado · E: serifa itálica azul · B: grande azul.
+  - "fix"/"merge"/"gfx"/"looks" usam índices ORIGINAIS da transcrição; "holds" usa índices após o merge.
+  - "gfx": notif, phone, doc, list, chart, gauge, minis, stats, calendar, bars, card, cta.
+  - Ver exemplo_*.json.
 """
 import json
 import math
@@ -103,7 +104,7 @@ def plan_parts(spec, words, dur):
     end = min(dur, spec.get("end", dur))
     cut_min = spec.get("cut_min", 0.24)
     keep_l, keep_r = spec.get("keep_l", 0.11), spec.get("keep_r", 0.07)
-    holds = spec.get("holds", {})  # índice da palavra -> pausa (s) a manter depois dela
+    holds = spec.get("holds", {})  # índice (novo) da palavra -> pausa (s) a manter depois dela
     rem = []
     for s0, s1 in sil:
         if s0 <= 0.01 or s1 >= end - 0.02 or s1 - s0 < cut_min:
@@ -369,10 +370,15 @@ def g_doc(img, t, g, T):
     paper = Image.new("RGBA", (dw, dh), (0, 0, 0, 0))
     dp = ImageDraw.Draw(paper)
     rrect(dp, (0, 0, dw, dh), 14, fill=(240, 236, 228, 255))
-    ctext(dp, dw // 2, 56, g.get("title", "CONTRATO"), font("ExtraBold", 40), (30, 36, 52, 255), 10)
-    dp.line((dw // 2 - 90, 116, dw // 2 + 90, 116), fill=(150, 140, 125, 255), width=3)
+    tsz = 40
+    while tsz > 22 and text_w(font("ExtraBold", tsz), g.get("title", "CONTRATO"), 10) > dw - 80:
+        tsz -= 2
+    ctext(dp, dw // 2, 56, g.get("title", "CONTRATO"), font("ExtraBold", tsz), (30, 36, 52, 255), 10)
+    if g.get("subtitle"):
+        ctext(dp, dw // 2, 128, g["subtitle"], font("SemiBold", 26), (120, 110, 96, 255), 4)
+    dp.line((dw // 2 - 90, 112, dw // 2 + 90, 112), fill=(150, 140, 125, 255), width=3)
     rng = np.random.default_rng(7)
-    y = 160
+    y = 190 if g.get("subtitle") else 160
     rows = []
     while y < dh - 80:
         ln = int(rng.integers(380, 600))
@@ -594,8 +600,147 @@ def g_cta(img, t, g, T):
     img.alpha_composite(lay)
 
 
+def g_stats(img, t, g, T):
+    """números grandes empilhados (falados no vídeo)"""
+    d = ImageDraw.Draw(img)
+    p0 = ease(t / 0.35)
+    if g.get("kicker"):
+        ctext(d, W // 2, 230, g["kicker"], font("SemiBold", 32), a_((200, 210, 230), p0), 7)
+        d.line((W // 2 - 60, 296, W // 2 + 60, 296), fill=a_(BLUE, p0), width=3)
+    y = 360
+    for it in g["items"]:
+        p = ease((t - (T(it["at"]) - g["t0"])) / 0.35)
+        if p > 0:
+            col = tuple(it.get("color", WHITE))
+            f = font("ExtraBold", it.get("size", 170))
+            s = it["big"]
+            # contador para números
+            ctext(d, W // 2, y + (1 - p) * 40, s, f, a_(col, p))
+            if it.get("small"):
+                ctext(d, W // 2, y + it.get("size", 170) + 30, it["small"].upper(), font("Bold", 40), a_((215, 222, 238), p), 5)
+        y += it.get("size", 170) + 150
+
+
+def g_phone(img, t, g, T):
+    """celular com tela do app: limite disponível"""
+    d = ImageDraw.Draw(img)
+    pw, ph = 600, 1040
+    px, py = (W - pw) // 2, 120 + int((1 - ease(t / 0.4)) * 80)
+    rrect(d, (px, py, px + pw, py + ph), 72, fill=(16, 22, 36, 255), outline=(70, 80, 100, 255), width=4)
+    rrect(d, (px + 18, py + 18, px + pw - 18, py + ph - 18), 58, fill=(240, 242, 247, 255))
+    d.rounded_rectangle((W // 2 - 70, py + 34, W // 2 + 70, py + 64), 15, fill=(8, 10, 16, 255))
+    d.text((px + 60, py + 110), g.get("app", "Cartão de crédito"), font=font("ExtraBold", 40), fill=(20, 26, 40, 255))
+    # cartão
+    cx0, cy0 = px + 60, py + 190
+    rrect(d, (cx0, cy0, px + pw - 60, cy0 + 290), 30, fill=(28, 40, 70, 255))
+    rrect(d, (cx0 + 40, cy0 + 60, cx0 + 120, cy0 + 120), 12, fill=(214, 180, 110, 255))
+    d.text((cx0 + 40, cy0 + 200), "•••• •••• •••• 4821", font=font("SemiBold", 34), fill=(200, 210, 230, 255))
+    d.text((px + 60, py + 540), "Limite disponível", font=font("Medium", 36), fill=(110, 118, 135, 255))
+    ta = T(g["at"]) - g["t0"]
+    u = ease_io((t - ta) / 0.6)
+    a0, a1 = g.get("from_val", ""), g["to_val"]
+    val = a0 if u < 0.5 and a0 else a1
+    col = (20, 26, 40) if u < 0.5 and a0 else RED
+    d.text((px + 60, py + 595), val, font=font("ExtraBold", 92), fill=col + (255,))
+    rrect(d, (px + 60, py + 760, px + pw - 60, py + 790), 15, fill=(222, 226, 234, 255))
+    fillw = (pw - 120) * (1 - u) * g.get("bar0", 0.7)
+    if fillw > 4:
+        rrect(d, (px + 60, py + 760, px + 60 + fillw, py + 790), 15, fill=BLUE_D + (255,))
+
+
+def g_calendar(img, t, g, T):
+    d = ImageDraw.Draw(img)
+    p0 = ease(t / 0.35)
+    if g.get("kicker"):
+        ctext(d, W // 2, 190, g["kicker"], font("SemiBold", 32), a_((200, 210, 230), p0), 7)
+    x0, y0, cw, chh = 110, 300, 123, 118
+    rrect(d, (x0 - 30, y0 - 40, x0 + 7 * cw + 30, y0 + 6 * chh + 60), 34, fill=(240, 236, 228, int(255 * p0)))
+    if g.get("title"):
+        ctext(d, W // 2, y0 - 10, g["title"], font("ExtraBold", 46), a_((30, 36, 52), p0), 10)
+    ndays, first = g.get("days", 31), g.get("first", 0)
+    hl = set(g.get("highlight", []))
+    xs = g.get("cross")
+    nx = 0
+    if xs:
+        ta, tb = T(xs["from"]) - g["t0"], T(xs["to"]) - g["t0"]
+        nx = int(xs["n"] * min(1, max(0, (t - ta) / max(0.1, tb - ta))))
+    for dd in range(ndays):
+        k = dd + first
+        cx = x0 + (k % 7) * cw + cw / 2
+        cy = y0 + 90 + (k // 7) * chh
+        num = str(dd + 1)
+        if dd + 1 in hl:
+            ph = ease((t - (T(g["hl_at"]) - g["t0"])) / 0.35)
+            d.ellipse((cx - 44, cy - 44, cx + 44, cy + 44), fill=a_(RED, ph))
+        d.text((cx, cy), num, font=font("Bold", 40), fill=a_((60, 64, 76), p0), anchor="mm")
+        if dd < nx:
+            d.line((cx - 34, cy - 34, cx + 34, cy + 34), fill=a_(RED, 0.9), width=7)
+            d.line((cx - 34, cy + 34, cx + 34, cy - 34), fill=a_(RED, 0.9), width=7)
+    if g.get("big"):
+        pb = ease((t - (T(g["big_at"]) - g["t0"])) / 0.35)
+        if pb > 0:
+            lay = Image.new("RGBA", img.size, (0, 0, 0, 0))
+            dl = ImageDraw.Draw(lay)
+            rrect(dl, (W // 2 - 230, 520, W // 2 + 230, 860), 40, fill=(10, 18, 36, int(235 * pb)))
+            dl.text((W // 2, 650), g["big"], font=font("ExtraBold", 190), fill=a_(WHITE, pb), anchor="mm")
+            dl.text((W // 2, 790), g.get("big_small", ""), font=font("serif", 76), fill=a_(BLUE, pb), anchor="mm")
+            img.alpha_composite(lay)
+
+
+def g_bars(img, t, g, T):
+    d = ImageDraw.Draw(img)
+    p0 = ease(t / 0.35)
+    if g.get("kicker"):
+        ctext(d, W // 2, 200, g["kicker"], font("SemiBold", 32), a_((200, 210, 230), p0), 7)
+    base = 1020
+    d.line((120, base, W - 120, base), fill=a_((150, 165, 195), p0), width=3)
+    n = len(g["bars"])
+    bw = 260
+    gap = (W - 240 - n * bw) / (n + 1)
+    vmax = max(b["v"] for b in g["bars"])
+    for k, b in enumerate(g["bars"]):
+        u = ease((t - (T(b["at"]) - g["t0"])) / 0.6)
+        if u <= 0:
+            continue
+        x = 120 + gap + k * (bw + gap)
+        h = 620 * b["v"] / vmax * u
+        col = tuple(b.get("color", BLUE))
+        rrect(d, (x, base - max(h, 12), x + bw, base), 18, fill=a_(col, 1))
+        ctext(d, x + bw / 2, base - max(h, 12) - 90, b["label"], font("ExtraBold", 64), a_(WHITE, u))
+        if b.get("sub"):
+            ctext(d, x + bw / 2, base + 26, b["sub"].upper(), font("Bold", 30), a_((200, 210, 230), u), 4)
+
+
+def g_card(img, t, g, T):
+    """cartão de crédito com etiquetas que entram na fala"""
+    d = ImageDraw.Draw(img)
+    p0 = ease(t / 0.4)
+    cw, chh = 720, 440
+    x0, y0 = (W - cw) // 2, 210 + (1 - p0) * 60
+    sh_ = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(sh_).rounded_rectangle((x0 + 10, y0 + 30, x0 + cw + 10, y0 + chh + 30), 40, fill=(0, 0, 0, 170))
+    img.alpha_composite(sh_.filter(ImageFilter.GaussianBlur(24)))
+    d = ImageDraw.Draw(img)
+    rrect(d, (x0, y0, x0 + cw, y0 + chh), 40, fill=(30, 34, 44, 255), outline=(90, 100, 120, 255), width=2)
+    rrect(d, (x0 + 60, y0 + 120, x0 + 170, y0 + 200), 16, fill=(214, 180, 110, 255))
+    d.text((x0 + 60, y0 + 310), "•••• •••• •••• 4821", font=font("SemiBold", 44), fill=(210, 216, 230, 255))
+    d.text((x0 + 60, y0 + 50), "LIMITE", font=font("Bold", 30), fill=(150, 160, 180, 255))
+    for k, c in enumerate(g["chips"]):
+        p = ease((t - (T(c["at"]) - g["t0"])) / 0.35)
+        if p <= 0:
+            continue
+        f = font("ExtraBold", 52)
+        s = c["text"]
+        tw = f.getlength(s)
+        y = y0 + chh + 80 + k * 130 + (1 - p) * 30
+        col = tuple(c.get("color", BLUE))
+        rrect(d, (W / 2 - tw / 2 - 36, y, W / 2 + tw / 2 + 36, y + 96), 48, fill=a_(col, p))
+        d.text((W / 2, y + 48), s, font=f, fill=a_((10, 16, 30), p), anchor="mm")
+
+
 GFX = {"notif": g_notif, "doc": g_doc, "list": g_list, "chart": g_chart, "gauge": g_gauge,
-       "minis": g_minis, "cta": g_cta}
+       "minis": g_minis, "cta": g_cta, "stats": g_stats, "phone": g_phone,
+       "calendar": g_calendar, "bars": g_bars, "card": g_card}
 
 
 # ----------------------------------------------------------------------------- render
@@ -607,9 +752,9 @@ def main():
     if "--preview" in sys.argv:
         preview = [float(x) for x in sys.argv[sys.argv.index("--preview") + 1].split(",")]
     name = spec["name"]
-    base = os.getcwd()
-    work = os.path.join(base, "work_" + name)
+    work = os.path.join(os.getcwd(), "work_" + name)
     os.makedirs(work, exist_ok=True)
+    base = os.getcwd()
     src = os.path.join(base, spec["src"])
     spec["src"] = src
 
@@ -617,20 +762,28 @@ def main():
     trp = os.path.join(work, "tr_aligned.json")
     if not os.path.exists(trp):
         tr = json.load(open(os.path.join(base, spec["tr"])))
+        for i, w in enumerate(tr["words"]):
+            w["oi"] = i
+        for k, v in spec.get("fix", {}).items():  # índices originais
+            tr["words"][int(k)]["word"] = v
         for k in sorted((int(x) for x in spec.get("merge", [])), reverse=True):  # junta k+1 em k
             tr["words"][k]["end"] = tr["words"][k + 1]["end"]
             del tr["words"][k + 1]
-            for s in tr["segments"]:
-                if s["w0"] > k:
-                    s["w0"] -= 1
-                if s["w1"] > k:
-                    s["w1"] -= 1
-        for k, v in spec.get("fix", {}).items():
-            tr["words"][int(k)]["word"] = v
+            for sg in tr["segments"]:
+                if sg["w0"] > k:
+                    sg["w0"] -= 1
+                if sg["w1"] > k:
+                    sg["w1"] -= 1
         realign(tr, src)
         json.dump(tr, open(trp, "w"), ensure_ascii=False, indent=1)
     tr = json.load(open(trp))
     words = tr["words"]
+    O2N = {}
+    for i, w in enumerate(words):
+        O2N[w["oi"]] = i
+    for o in range(max(O2N) + 1):
+        if o not in O2N:
+            O2N[o] = O2N[o - 1]
     dur = float(sh("ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src).stdout)
 
     parts, _ = plan_parts(spec, words, dur)
@@ -639,8 +792,8 @@ def main():
 
     def T(wi, edge="start"):
         if isinstance(wi, str) and wi.endswith("e"):
-            return mp(words[int(wi[:-1])]["end"])
-        return mp(words[int(wi)]["start"])
+            return mp(words[O2N[int(wi[:-1])]]["end"])
+        return mp(words[O2N[int(wi)]]["start"])
 
     cards = parse_cards(spec, words, mp)
 
@@ -652,7 +805,7 @@ def main():
         z = fr["zooms"][k % len(fr["zooms"])]
         cfg = dict(z=z, bw=False, push=fr.get("push", 0.03))
         for lk in looks:
-            wa, wb = words[lk["w"][0]]["start"], words[lk["w"][1]]["end"]
+            wa, wb = words[O2N[lk["w"][0]]]["start"], words[O2N[lk["w"][1]]]["end"]
             if a < wb and b > wa:
                 cfg.update({k2: v for k2, v in lk.items() if k2 != "w"})
         part_cfg.append(cfg)

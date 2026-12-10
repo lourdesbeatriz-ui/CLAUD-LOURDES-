@@ -98,3 +98,15 @@ Ornamento fino caramelo → `kicker` espaçado (ex.: "INSIGHT 01") → título s
 - Proibido: logos/marcas de bancos ou pessoas reais em contexto que sugira acusação; imagens com marca d'água; imagens que contradigam a fala; "ilustrar" fatos que ela não disse.
 - Prefira takes sóbrios e com cor quente/neutra (combina com a paleta); saturação levemente reduzida (`saturation: 0.92`, padrão).
 - Se não houver acesso a bancos de imagem, use somente cartões de texto e avise a usuária — não invente imagens.
+
+## Estilo "vídeo modelo" (Reels Dr. Plínio — pasta "IA- Dr PLÍNIO", 10/12)
+Referência: Reels com falante em close, legenda palavra a palavra e telas gráficas escuras.
+Script: `estilo-modelo/reel.py` (ver `exemplo_banco.json` / `exemplo_selic.json`).
+- Falante em close (rosto ≈ 1/3 da largura, olhos no terço superior), punch-in alternado entre trechos
+  e push-in lento; momentos de impacto em zoom mais fechado; um momento em P&B ("o ponto que muitos ignoram").
+- Legenda no peito (y≈1250): Plus Jakarta Sans ExtraBold maiúscula branca, kicker pequeno espaçado,
+  palavra-chave em Instrument Serif Italic azul `#7AA2F0`; palavras entram uma a uma subindo; sombra forte e difusa.
+- Telas gráficas (azul-marinho com trama de pontos): notificações no celular, contrato com marca-texto e lupa,
+  listas com check/alerta/numeração, gráficos de linha, botão de CTA com toque. Sem fotos de banco de imagem
+  quando não houver acesso licenciado.
+- Áudio: sem música e sem efeitos; −14 LUFS, pico ≤ −1,5 dBTP. Pausas > 0,24 s encurtadas.

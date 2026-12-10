@@ -1,0 +1,50 @@
+{
+ "name": "banco", "src": "banco.mp4", "tr": "banco.transcricao.json", "out": "REELS_trabalhando_para_o_banco.mp4",
+ "end": 38.8,
+ "frame": {"fx": 0.5, "fy": 0.31, "zooms": [1.78, 1.92], "face_out": 0.34, "push": 0.035},
+ "looks": [{"w": [42, 45], "z": 2.15}, {"w": [69, 71], "z": 2.15}],
+ "cards": [
+  "K:você é / S:empresário",
+  "S:e sente que / E:trabalha",
+  "K:cada vez / S:mais",
+  "S:só para pagar / E:o banco?",
+  "S:você não está / E:sozinho",
+  "S:muitos empresários / K:pagam",
+  "E:juros,", "E:tarifas", "K:e / E:encargos",
+  "S:que nem sabem", "K:que estão no / S:contrato",
+  "K:e, mês / S:após mês,",
+  "S:a dívida parece / E:não diminuir",
+  "S:mas existe / E:um caminho",
+  "K:com uma / S:análise cuidadosa", "K:do seu / S:contrato,",
+  "K:é possível / S:identificar", "S:cobranças / E:indevidas,",
+  "S:negociar em / E:condições melhores",
+  "S:e proteger o caixa", "K:da sua / S:empresa",
+  "S:informação é / E:proteção",
+  "S:sua empresa / K:merece", "E:crescer", "K:e não apenas / S:sobreviver",
+  "K:clique em / B:saiba mais",
+  "K:e receba um / S:diagnóstico", "K:da sua / S:empresa"
+ ],
+ "gfx": [
+  {"type": "notif", "from": 6, "to": 15, "items": [
+    {"at": 6, "app": "BANCO · agora", "title": "Parcela debitada"},
+    {"at": 9, "app": "BANCO · agora", "title": "Tarifa cobrada"},
+    {"at": 12, "app": "BANCO · agora", "title": "Juros cobrados"}]},
+  {"type": "doc", "from": 19, "to": 33, "title": "CONTRATO", "lens": [26, 32], "highlights": [
+    {"at": 22, "text": "Juros", "row": 3}, {"at": 23, "text": "Tarifas", "row": 9}, {"at": 25, "text": "Encargos", "row": 15}]},
+  {"type": "chart", "from": 33, "to": 42,
+   "ticker": {"from": 33, "to": "41e", "labels": ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO"]},
+   "lines": [{"from": 33, "to": "41e", "color": [232, 176, 74], "label": "dívida", "label_at": 38,
+     "pts": [[0, 0.78], [0.14, 0.8], [0.28, 0.76], [0.42, 0.79], [0.57, 0.77], [0.71, 0.8], [0.85, 0.78], [1, 0.79]]}]},
+  {"type": "doc", "from": 46, "to": 53, "title": "CONTRATO", "lens": [46, 52]},
+  {"type": "list", "from": 58, "to": 69, "kicker": "ANÁLISE DO CONTRATO", "icon": "check", "items": [
+    {"at": 58, "text": "Cobranças indevidas", "sub": "identificar"},
+    {"at": 60, "text": "Condições melhores", "sub": "negociar"},
+    {"at": 63, "text": "Caixa da empresa", "sub": "proteger"}]},
+  {"type": "chart", "from": 72, "to": 80, "lines": [
+    {"from": 76, "to": "79e", "dash": true, "color": [150, 160, 180], "label": "sobreviver", "label_at": 79, "label_pos": "down",
+     "pts": [[0, 0.3], [1, 0.32]]},
+    {"from": 72, "to": "75e", "color": [122, 162, 240], "fill": true, "label": "crescer", "label_at": 75,
+     "pts": [[0, 0.3], [0.2, 0.38], [0.35, 0.36], [0.55, 0.55], [0.7, 0.6], [0.85, 0.78], [1, 0.9]]}]},
+  {"type": "cta", "from": 80, "to": "90e", "lead": -0.1, "text": "Saiba mais", "tap": 82}
+ ]
+}

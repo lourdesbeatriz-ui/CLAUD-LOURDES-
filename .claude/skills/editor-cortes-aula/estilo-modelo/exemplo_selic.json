@@ -1,0 +1,52 @@
+{
+ "name": "selic", "src": "selic.mp4", "tr": "selic.transcricao.json", "out": "REELS_taxa_selic.mp4",
+ "merge": [139], "end": 74.3,
+ "frame": {"fx": 0.5, "fy": 0.365, "zooms": [1.95, 2.1], "face_out": 0.34, "push": 0.035},
+ "looks": [{"w": [93, 100], "z": 2.3, "bw": true}, {"w": [101, 105], "z": 2.25}, {"w": [162, 164], "z": 2.25}],
+ "cards": [
+  "K:você sabe / S:como a taxa / E:Selic",
+  "S:pode impactar / E:diretamente",
+  "K:o / S:endividamento / K:da sua empresa?",
+  "K:a / E:Selic", "S:é a taxa básica", "K:de juros da / S:economia brasileira",
+  "K:quando ela / E:sobe,", "S:o crédito tende", "K:a ficar / S:mais caro",
+  "K:quando / E:cai,", "S:o custo do crédito", "K:pode / S:diminuir",
+  "S:mas isso não acontece", "E:automaticamente", "K:nem na / S:mesma proporção",
+  "K:e o que isso / S:significa / E:na prática?",
+  "S:significa que / K:uma empresa", "K:que depende de / S:capital de giro,", "E:financiamentos",
+  "K:ou / S:renegociações / E:bancárias",
+  "S:pode sentir / K:esse impacto", "E:diretamente",
+  "K:no / S:fluxo de caixa,", "K:no / S:custo da dívida", "K:e na / S:capacidade", "K:de manter a / S:operação",
+  "S:mas existe / E:um ponto", "K:que muitos / S:empresários / E:ignoram",
+  "S:não basta / K:acompanhar a / E:Selic",
+  "K:é preciso / S:entender", "K:como o banco / S:estruturou / E:o contrato,",
+  "K:quais / S:encargos", "K:estão sendo / S:cobrados",
+  "K:e quais / E:alternativas", "S:jurídicas / K:e / S:negociais", "K:podem ser / S:avaliadas",
+  "K:na / S:advocacia bancária / E:estratégica,",
+  "S:compreender o / E:cenário econômico", "K:é / S:fundamental", "K:para / S:analisar",
+  "K:o / S:endividamento", "K:de uma / S:empresa",
+  "K:e / S:identificar", "S:caminhos / E:possíveis", "K:para proteger sua / S:saúde financeira",
+  "K:porque, quando o / S:assunto é", "S:dívida / E:bancária,",
+  "S:informação / K:sem / E:estratégia", "S:não resolve / K:o problema",
+  "E:empresário,", "S:sua dívida / K:precisa ser", "S:analisada com / E:inteligência,",
+  "K:não apenas / S:renegociada / E:às pressas"
+ ],
+ "gfx": [
+  {"type": "gauge", "from": 14, "to": 25, "kicker": "SELIC"},
+  {"type": "chart", "from": 25, "to": 43, "kicker": "SELIC", "lines": [
+    {"from": 25, "to": "34e", "color": [232, 176, 74], "label": "crédito mais caro", "label_at": 33,
+     "pts": [[0, 0.22], [0.12, 0.28], [0.24, 0.42], [0.36, 0.55], [0.5, 0.74]]},
+    {"from": 35, "to": "42e", "color": [88, 196, 140], "label": "custo pode diminuir", "label_at": 41, "label_pos": "down",
+     "pts": [[0.5, 0.74], [0.64, 0.66], [0.78, 0.52], [1, 0.42]]}]},
+  {"type": "list", "from": 63, "to": 73, "kicker": "EMPRESAS QUE DEPENDEM DE", "icon": "num", "items": [
+    {"at": 66, "text": "Capital de giro"}, {"at": 69, "text": "Financiamentos"},
+    {"at": 71, "text": "Renegociações bancárias", "size": 46}]},
+  {"type": "list", "from": 78, "to": 93, "kicker": "IMPACTO DIRETO", "icon": "alert", "items": [
+    {"at": 79, "text": "Fluxo de caixa"}, {"at": 83, "text": "Custo da dívida"},
+    {"at": 88, "text": "Operação", "sub": "capacidade de manter a"}]},
+  {"type": "doc", "from": 106, "to": 120, "title": "CONTRATO", "lens": [108, 114], "highlights": [
+    {"at": 116, "text": "Encargos cobrados", "row": 9}]},
+  {"type": "list", "from": 122, "to": 129, "kicker": "ALTERNATIVAS", "icon": "num", "items": [
+    {"at": 123, "text": "Jurídicas"}, {"at": 125, "text": "Negociais"}]},
+  {"type": "minis", "from": 133, "to": 137}
+ ]
+}
